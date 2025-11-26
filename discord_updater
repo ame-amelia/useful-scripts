@@ -1,0 +1,30 @@
+#!/bin/sh
+
+# this script updates discord (if there is a newer update), then launches it.
+# most useful when put somewhere in your $PATH, then running it whenever you want to launch discord
+# (preferably this script itself will be named "discord".)
+
+#the folder in which you'd like the discord files to be installed in
+discord_install_folder="/home/seze/Applications"
+
+install_discord() {
+    curl -L "https://discord.com/api/download?platform=linux&format=tar.gz" > $discord_install_folder/discord.tgz
+    tar -xf $discord_install_folder/discord.tgz -C $discord_install_folder/ && rm $discord_install_folder/discord.tgz
+}
+
+if [ ! -d $discord_install_folder/Discord ]; then
+    echo "Something happened to Discord's program files. Reinstalling..."
+    install_discord
+fi
+
+current_version=$(jq -r ".version" $discord_install_folder/Discord/resources/build_info.json)
+latest_version=$(basename $(curl -sI -L -o /dev/null -w "%{url_effective}" "https://discord.com/api/download?platform=linux&format=tar.gz") .tar.gz | sed "s/discord-//")
+
+if [ $current_version != $latest_version ]; then
+    echo "The current version of Discord does not match the currently installed version. Downloading a new version..."
+    rm -r $discord_install_folder/Discord
+    install_discord
+fi
+
+echo "Launching Discord..."
+$discord_install_folder/Discord/Discord
